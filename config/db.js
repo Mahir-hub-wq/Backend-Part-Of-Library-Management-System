@@ -3,8 +3,8 @@ import mongoose from "mongoose";
 export const connectDB = async () => {
   try {
     await mongoose.connect(
-      // "mongodb+srv://Mahir:Mahir123@cluster0.34mu5sf.mongodb.net/LibraryManagement"
-      "mongodb://localhost:27017/LibraryManagement"
+      process.env.MONGO_URI
+      // "mongodb://localhost:27017/LibraryManagement"
     );
 
     console.log("✅ DB Connected");
