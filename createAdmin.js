@@ -1,9 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
-import dotenv from "dotenv";
-import User from "./models/User.js";
 
-dotenv.config();
+import User from "./models/User.js";
 
 const createAdmin = async () => {
   try {
@@ -28,7 +26,7 @@ const createAdmin = async () => {
       phone: "9999999999",
       password: hashedPassword,
       role: "admin",
-      isVerified: true
+      isVerified: true,
     });
 
     console.log("Admin account created successfully!");
