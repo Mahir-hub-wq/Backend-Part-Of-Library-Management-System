@@ -1,3 +1,6 @@
+import { setServers } from "node:dns/promises";
+setServers(["1.1.1.1", "8.8.8.8"]);
+import "dotenv/config";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
@@ -9,7 +12,7 @@ const createAdmin = async () => {
     console.log("MongoDB connected successfully!");
 
     const email = "admin@example.com";
-    const password = "ChangeThisPassword123!";
+    const password = "12345678";
 
     const existingUser = await User.findOne({ email });
 

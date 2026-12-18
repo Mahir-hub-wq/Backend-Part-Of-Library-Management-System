@@ -46,29 +46,55 @@ const calculateFine = (issue, fineRate = 10, fineInterval = "day") => {
 
 export async function issueMannualBook(req, res) {
   try {
-    const { studentDetails, books } = req.body;
-    if (!Array.isArray(books) || books.length === 0) {
-      return res.status(400).json({ message: "No Books were entered" });
+    const { studentDetails, books } = req.body ?? {};
+
+    if (!studentDetails?.rollNumber?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Student roll number is required",
+      });
     }
 
-    const student = await User.findOne({ rollNumber: studentDetails.rollNumber });
+    if (!Array.isArray(books) || books.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No books were entered",
+      });
+    }
 
-    if (!student)
+    const rollNumber = studentDetails.rollNumber.trim();
+
+    const student = await User.findOne({ rollNumber });
+
+    if (!student) {
       return res.status(404).json({
         success: false,
-        message: "Student not Found",
-      });
-
-    const todayIso = getLocalIsoDate();
-    const validBooks = books.filter((b) => b.title && b.bookCode && b.dueDate);
-    if (validBooks.length === 0) {
-      return res.status(400).json({
-        message:
-          "Please Add atleast one valid manual book entry with book code and a due date.",
+        message: "Student not found",
       });
     }
 
-    // Issue a Manual book here define
+    const validBooks = books.filter(
+      (book) =>
+        typeof book?.title === "string" &&
+        book.title.trim() &&
+        typeof book?.bookCode === "string" &&
+        book.bookCode.trim() &&
+        book.dueDate,
+    );
+
+    if (validBooks.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Add at least one valid book with a title, book code, and due date.",
+      });
+    }
+
+    const cleanString = (value, fallback) =>
+      typeof value === "string" && value.trim()
+        ? value.trim()
+        : fallback;
+
     const createdIssues = await Promise.all(
       validBooks.map((book) =>
         Issue.create({
@@ -77,40 +103,51 @@ export async function issueMannualBook(req, res) {
           title: book.title.trim(),
           userEmail: student.email,
           userName: student.name,
-          issuedOn: todayIso,
+          issuedOn: getLocalIsoDate(),
           dueDate: book.dueDate,
           returnedOn: null,
           fineRate: Number(book.fineRate ?? req.body.fineRate ?? 10),
-          fineInterval: book.fineInterval ?? req.body.fineInterval ?? "day",
+          fineInterval:
+            book.fineInterval ?? req.body.fineInterval ?? "day",
           manualFine: 0,
           fineCleared: false,
           clearedFineAmount: 0,
-          department:
-            studentDetails.department?.trim() ||
-            student.department ||
-            "General",
-          stream: studentDetails.stream?.trim() || student.stream || "General",
-          year:
-            studentDetails.academicYear?.trim() || student.year || "1st Year",
-          semester:
-            studentDetails.semester?.trim() || student.semester || "Semester 1",
-          rollNumber:
-            studentDetails.rollNumber?.trim() ||
-            student.rollNo ||
-            "Not assigned",
-          studentId: student.rollNo || `ST-${student._id.toString().slice(-4)}`,
+          department: cleanString(
+            studentDetails.department,
+            student.department || "General",
+          ),
+          stream: cleanString(
+            studentDetails.stream,
+            student.stream || "General",
+          ),
+          year: cleanString(
+            studentDetails.academicYear,
+            student.year || "1st Year",
+          ),
+          semester: cleanString(
+            studentDetails.semester,
+            student.semester || "Semester 1",
+          ),
+          rollNumber,
+          studentId:
+            student.studentId ||
+            student.rollNumber ||
+            `ST-${student._id.toString().slice(-4)}`,
         }),
       ),
     );
-    res.status(201).json({
+
+    return res.status(201).json({
       success: true,
-      message: `${createdIssues.length} manual books issued successfullt`,
+      message: `${createdIssues.length} manual book(s) issued successfully`,
       count: createdIssues.length,
       issues: createdIssues,
     });
   } catch (error) {
-    console.error("Error Issuing Manual books:", error);
-    res.status(500).json({
+    console.error("Error issuing manual books:", error);
+
+    return res.status(500).json({
+      success: false,
       message: "Error issuing manual books",
       error: error.message,
     });
