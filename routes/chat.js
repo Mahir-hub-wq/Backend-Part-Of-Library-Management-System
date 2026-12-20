@@ -39,10 +39,7 @@ router.post("/", authenticateToken, chatLimiter, async (req, res) => {
   }catch (err) {
   console.error("Chat error:", err);
   res.status(500).json({
-    reply:
-      "DEBUG: " + (err?.message || "unknown error") +
-      " | key set: " + Boolean(process.env.GEMINI_API_KEY) +
-      " | vertex flag: " + (process.env.GOOGLE_GENAI_USE_VERTEXAI || "none"),
+    reply: "The assistant is unavailable right now. Please try again later.",
   });
 }
 });
