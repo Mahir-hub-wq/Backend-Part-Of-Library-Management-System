@@ -36,10 +36,13 @@ router.post("/", authenticateToken, chatLimiter, async (req, res) => {
 
     const reply = await chat(messages, user);
     res.json({ reply });
-  }  catch (err) {
+  }catch (err) {
   console.error("Chat error:", err);
   res.status(500).json({
-    reply: "DEBUG: " + (err?.message || "unknown error"),
+    reply:
+      "DEBUG: " + (err?.message || "unknown error") +
+      " | key set: " + Boolean(process.env.GEMINI_API_KEY) +
+      " | vertex flag: " + (process.env.GOOGLE_GENAI_USE_VERTEXAI || "none"),
   });
 }
 });
