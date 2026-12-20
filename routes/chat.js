@@ -36,12 +36,12 @@ router.post("/", authenticateToken, chatLimiter, async (req, res) => {
 
     const reply = await chat(messages, user);
     res.json({ reply });
-  } catch (err) {
-    console.error("Chat error:", err);
-    res.status(500).json({
-      reply: "The assistant is unavailable right now. Please try again later.",
-    });
-  }
+  }  catch (err) {
+  console.error("Chat error:", err);
+  res.status(500).json({
+    reply: "DEBUG: " + (err?.message || "unknown error"),
+  });
+}
 });
 
 export default router;
