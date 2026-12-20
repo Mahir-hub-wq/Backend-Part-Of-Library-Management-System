@@ -1,8 +1,9 @@
+import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
 import { getToolDefinitions, runTool } from "./librarianTools.js";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const MODEL = "gemini-2.5-flash"; // check AI Studio for the current free model name
+const MODEL = "gemini-3.5-flash-lite"; // check AI Studio for the current free model name
 
 function systemPrompt(user) {
   return `You are a friendly assistant for a college library management system.
