@@ -1,13 +1,13 @@
 import express from "express";
-import rateLimit from "express-rate-limit";
-import { authenticateToken } from "../middleware/authMiddleware.js"; // CHANGE: your middleware file name
-import { chat } from "../utils/chatService.js"; // or ../services/chatService.js if you made that folder
+import { rateLimit } from "express-rate-limit";
+import { authenticateToken } from "../middleware/authMiddleware.js"; // CHANGE: your real middleware file name
+import { chat } from "../utils/chatService.js";
 
 const router = express.Router();
 
 const chatLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 15, // 15 messages per minute
+  limit: 15, // 15 messages per minute
 });
 
 router.post("/", authenticateToken, chatLimiter, async (req, res) => {
@@ -29,19 +29,19 @@ router.post("/", authenticateToken, chatLimiter, async (req, res) => {
 
     // req.user was loaded from the database by authenticateToken
     const user = {
-      name: req.user.name,   // CHANGE if your field is fullName / username
+      name: req.user.name, // CHANGE if your field is fullName / username
       email: req.user.email,
       role: req.user.role,
     };
 
     const reply = await chat(messages, user);
     res.json({ reply });
-  }catch (err) {
-  console.error("Chat error:", err);
-  res.status(500).json({
-    reply: "The assistant is unavailable right now. Please try again later.",
-  });
-}
+  } catch (err) {
+    console.error("Chat error:", err);
+    res.status(500).json({
+      reply: "The assistant is unavailable right now. Please try again later.",
+    });
+  }
 });
 
 export default router;

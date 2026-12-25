@@ -1,5 +1,5 @@
 import { Type } from "@google/genai";
-import Issue from "../models/Issue.js"; // CHANGE: your actual file name/path
+import Issue from "../models/Issue.js"; // CHANGE: match your real file name and capitals
 
 const DAY = 24 * 60 * 60 * 1000;
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -62,6 +62,18 @@ async function finesForEmail(email) {
   return { total_fine: items.reduce((s, x) => s + x.fine, 0), items };
 }
 
+async function historyForEmail(email) {
+  const rows = await Issue.find({ userEmail: email.toLowerCase() })
+    .sort({ createdAt: -1 })
+    .limit(20)
+    .lean();
+  return rows.map((i) => ({
+    book_title: i.title,
+    issued_on: i.issuedOn,
+    returned: !!i.returnedOn,
+  }));
+}
+
 async function issuesForRoll(roll) {
   const rows = await Issue.find({ rollNumber: String(roll), ...ACTIVE }).limit(20).lean();
   return rows.map(formatIssue);
@@ -97,12 +109,20 @@ async function whoHasBook(text) {
 const studentTools = [
   {
     name: "get_my_issues",
-    description: "Get the books currently issued to the logged-in student, with due dates and fines. Takes no arguments.",
+    description:
+      "Get the books currently issued to the logged-in student, with due dates and fines. Takes no arguments.",
     parameters: { type: Type.OBJECT, properties: {} },
   },
   {
     name: "get_my_fines",
-    description: "Get the logged-in student's fines across all their issued books. Takes no arguments.",
+    description:
+      "Get the logged-in student's fines across all their issued books. Takes no arguments.",
+    parameters: { type: Type.OBJECT, properties: {} },
+  },
+  {
+    name: "get_my_borrow_history",
+    description:
+      "Get the books the logged-in student has borrowed before (including returned ones). Use it to personalize book recommendations. Takes no arguments.",
     parameters: { type: Type.OBJECT, properties: {} },
   },
 ];
@@ -146,17 +166,21 @@ export function getToolDefinitions(role) {
   return role === "admin" ? [...studentTools, ...adminTools] : studentTools;
 }
 
-// `user` comes from the DATABASE, never from the model
+// `user` comes from the DATABASE (via authenticateToken), never from the model
 export async function runTool(name, input, user) {
   try {
-    const isAdmin = user.role === "admin"; // CHANGE if you use isAdmin: true etc.
+    const isAdmin = user.role === "admin";
 
     switch (name) {
+      // Student tools: always use the logged-in user's own email
       case "get_my_issues":
         return await issuesForEmail(user.email);
       case "get_my_fines":
         return await finesForEmail(user.email);
+      case "get_my_borrow_history":
+        return await historyForEmail(user.email);
 
+      // Admin tools: re-checked here even though students are never offered them
       case "get_student_issues":
         if (!isAdmin) return { error: "Not allowed" };
         return await issuesForRoll(input.roll_number);
